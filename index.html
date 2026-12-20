@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080a0e">
+<title>KHAZVØR — Le parchemin d'Eldoria</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 35%,#172333 0,#080a0e 58%,#030405 100%);color:#e8e1cf;font:15px system-ui,-apple-system,sans-serif;display:grid;place-items:center;padding:24px}
+main{width:min(560px,100%);text-align:center;border:1px solid #735b2d88;border-radius:22px;padding:34px 26px;background:#080b10df;box-shadow:0 20px 90px #000b,0 0 50px #4ba9e51c}
+img{width:76px;height:76px;border-radius:50%;object-fit:cover;border:1px solid #d6a94f;box-shadow:0 0 25px #d6a94f55}
+h1{font-size:clamp(22px,5vw,32px);letter-spacing:.13em;margin:20px 0 8px}p{color:#aab3bf;line-height:1.6}.track{height:5px;border-radius:9px;background:#202733;overflow:hidden;margin:24px 0 12px}.bar{height:100%;width:0;background:linear-gradient(90deg,#d6a94f,#5fc8ff);transition:width .25s}.small{font-size:12px;color:#77818e}
+</style>
+</head>
+<body><main>
+<img src="https://raw.githubusercontent.com/plume-studio/le-parchemin-deldoria/main/avatar-256.jpg" alt="Emblème KHAZVØR">
+<h1>LE PARCHEMIN D'ELDORIA</h1>
+<p id="status">Préparation de l'archive interactive…</p>
+<div class="track"><div class="bar" id="bar"></div></div>
+<div class="small" id="detail">Chargement des 240 glyphes et des documents originaux</div>
+</main>
+<script>
+(async()=>{
+ const status=document.getElementById('status'),detail=document.getElementById('detail'),bar=document.getElementById('bar');
+ const say=(s,d,p)=>{status.textContent=s;detail.textContent=d;if(p!==undefined)bar.style.width=p+'%'};
+ try{
+  if(!('serviceWorker' in navigator)||!('caches' in window))throw new Error('Ce navigateur ne prend pas en charge le mode de consultation requis.');
+  await navigator.serviceWorker.register('./sw.js');
+  await navigator.serviceWorker.ready;
+  if(!navigator.serviceWorker.controller){
+    say('Activation du lecteur…','Une courte actualisation est nécessaire.',8);
+    await new Promise(resolve=>{navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});setTimeout(resolve,5000)});
+    if(!navigator.serviceWorker.controller){location.reload();return;}
+  }
+  say('Ouverture du parchemin…','Téléchargement de l’archive originale.',12);
+  if(!window.JSZip){
+    await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=resolve;s.onerror=()=>reject(new Error('Impossible de charger le moteur ZIP.'));document.head.appendChild(s)});
+  }
+  const response=await fetch("./Le%20parchemin%20d%27Eldoria.zip");
+  if(!response.ok)throw new Error('Archive introuvable sur GitHub ('+response.status+').');
+  const zip=await JSZip.loadAsync(await response.arrayBuffer());
+  const files=Object.values(zip.files).filter(f=>!f.dir);
+  const cache=await caches.open('eldoria-archive-v1');
+  let done=0;
+  for(const file of files){
+    const blob=await file.async('blob');
+    const ext=file.name.split('.').pop().toLowerCase();
+    const mime=({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',json:'application/json',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',svg:'image/svg+xml'})[ext]||'application/octet-stream';
+    await cache.put(new Request(new URL(file.name.split('/').map(encodeURIComponent).join('/'),location.href)),new Response(blob,{headers:{'Content-Type':mime,'Cache-Control':'public,max-age=31536000'}}));
+    done++;say('Reconstitution des documents…',done+' / '+files.length+' fichiers restaurés',12+Math.round(done/files.length*78));
+  }
+  const htmlBlob=await zip.file('index.html').async('blob');
+  const html=await htmlBlob.text();
+  say('Le parchemin est prêt','Ouverture de l’interface interactive…',100);
+  document.open();document.write(html);document.close();
+ }catch(e){say('Impossible d’ouvrir le parchemin',e.message+' — Recharge la page pour réessayer.',0);console.error(e)}
+})();
+</script></body></html>
