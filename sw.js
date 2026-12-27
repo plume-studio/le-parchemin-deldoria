@@ -1,4 +1,4 @@
-const CACHE = "eldoria-archive-v1";
+const CACHE = "eldoria-archive-v2";
 self.addEventListener("install", event => self.skipWaiting());
 self.addEventListener("activate", event => event.waitUntil((async () => {
   const keys = await caches.keys();
@@ -15,7 +15,7 @@ self.addEventListener("fetch", event => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(req, {ignoreSearch:false});
 
-    // Add research notes only to glyph row 20, column 10 (Bonn 1502st).
+    // Research note and Harvard HOLLIS source link for glyph 1502st, row 20, column 10.
     if ((isFrench || isEnglish) && cached) {
       const data = await cached.json();
       const cell = data.cells && data.cells.find(item => item.r === 20 && item.c === 10);
@@ -24,8 +24,8 @@ self.addEventListener("fetch", event => {
           ? "Gift / offering (SIH?); birth may be possible in some contexts. Comparative hypotheses; the reading of 1502st is not established."
           : "Don / offrande (SIH ?) ; naissance possible dans certains contextes. Hypothèses comparatives, lecture de 1502st non établie.";
         cell.m.mon = [isEnglish
-          ? "Maya vase, Kerr K1202 (upper central motif; occurrence associated with AL8 in Maya Corpus; identification to be confirmed)"
-          : "Vase maya, Kerr K1202 (motif central supérieur ; occurrence associée à AL8 dans Maya Corpus, identification à confirmer)"];
+          ? "Maya vase, Kerr K1202 (upper central motif; occurrence associated with AL8 in Maya Corpus, identification to be confirmed). Harvard HOLLIS record: https://hollis.harvard.edu/discovery/viewcomponent/L/8001616043?vid=01HVD_INST:HVD_IMAGES&imageId=urn-3:DOAK.RESLIB:37568447"
+          : "Vase maya, Kerr K1202 (motif central supérieur ; occurrence associée à AL8 dans Maya Corpus, identification à confirmer). Notice Harvard HOLLIS : https://hollis.harvard.edu/discovery/viewcomponent/L/8001616043?vid=01HVD_INST:HVD_IMAGES&imageId=urn-3:DOAK.RESLIB:37568447"];
         cell.m.nmon = 1;
       }
       return new Response(JSON.stringify(data), {
